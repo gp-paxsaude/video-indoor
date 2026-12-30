@@ -12,6 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Diagnóstico do certificado
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+        run: |
+          host="${FTP_HOST#ftp://}"; host="${host%/}"
+          echo | openssl s_client -starttls ftp -connect "$host:21" 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName
       - name: Enviar por FTP (conexão criptografada)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}

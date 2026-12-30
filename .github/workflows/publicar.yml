@@ -2,40 +2,23 @@ name: Publicar vídeo no site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/publicar.yml"]
-  workflow_dispatch:
+    paths: [".github/workflows/publicar.yml"]
 permissions:
   contents: read
 concurrency: publicar
 jobs:
-  publicar:
+  reparo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Enviar por FTP (conexão criptografada)
+      - name: Ler a cópia do .htaccess e testar o site (somente leitura)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASS: ${{ secrets.FTP_PASS }}
         run: |
           host="${FTP_HOST#ftp://}"; host="${host%/}"
-          # o certificado da Hostinger é *.hstgr.io: conecta no host do secret e valida esse nome
-          enviar() { curl -sS --fail --ssl-reqd --retry 3 --connect-timeout 30 --connect-to "::$host:" --user "$FTP_USER:$FTP_PASS" "$@"; }
-          enviar -T site/.htaccess "ftp://ftp.hstgr.io/.htaccess"
-          # envia com nome provisório e troca no final, para a TV não pegar arquivo pela metade
-          enviar -T site/painel.mp4 "ftp://ftp.hstgr.io/painel.tmp" -Q "-RNFR painel.tmp" -Q "-RNTO painel.mp4"
-      - name: Diagnóstico da pasta
-        env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          FTP_PASS: ${{ secrets.FTP_PASS }}
-        run: |
-          host="${FTP_HOST#ftp://}"; host="${host%/}"
-          curl -sS --ssl-reqd --connect-to "::$host:" --user "$FTP_USER:$FTP_PASS" "ftp://ftp.hstgr.io/"
-          for u in painel.mp4 tv/painel.mp4 tv/tv/painel.mp4 public_html/tv/painel.mp4; do
-            echo "$u $(curl -s -o /dev/null -I -w '%{http_code} %{content_type} %{size_download}' https://clinicaesmeralda.com/$u)"
+          ftp() { curl -sS --fail --ssl-reqd --connect-to "::$host:" --user "$FTP_USER:$FTP_PASS" "$@"; }
+          echo "=== BK"; ftp "ftp://ftp.hstgr.io/.htaccess.bk"; echo "=== FIM"
+          for u in "" profissionais/ wp-json/ sitemap_index.xml wp-sitemap.xml; do
+            echo "/$u $(curl -s -o /dev/null -w '%{http_code}' https://clinicaesmeralda.com/$u)"
           done
-      - name: Conferir o endereço público
-        run: |
-          curl -sS --fail -H "Cache-Control: no-cache" -o baixado.mp4 "https://clinicaesmeralda.com/tv/painel.mp4?v=$GITHUB_SHA"
-          cmp baixado.mp4 site/painel.mp4

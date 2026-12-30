@@ -10,7 +10,7 @@ jobs:
   reparo:
     runs-on: ubuntu-latest
     steps:
-      - name: Ler a cópia do .htaccess e testar o site (somente leitura)
+      - name: Restaurar o .htaccess do WordPress
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
@@ -18,7 +18,9 @@ jobs:
         run: |
           host="${FTP_HOST#ftp://}"; host="${host%/}"
           ftp() { curl -sS --fail --ssl-reqd --connect-to "::$host:" --user "$FTP_USER:$FTP_PASS" "$@"; }
-          echo "=== BK"; ftp "ftp://ftp.hstgr.io/.htaccess.bk"; echo "=== FIM"
-          for u in "" profissionais/ wp-json/ sitemap_index.xml wp-sitemap.xml; do
-            echo "/$u $(curl -s -o /dev/null -w '%{http_code}' https://clinicaesmeralda.com/$u)"
+          ftp -o bk "ftp://ftp.hstgr.io/.htaccess.bk"
+          grep -q "BEGIN WordPress" bk && grep -q "RewriteRule . /index.php" bk
+          ftp -T bk "ftp://ftp.hstgr.io/.htaccess"
+          for u in "" profissionais/ wp-json/ wp-sitemap.xml sitemap_index.xml; do
+            echo "RES /$u $(curl -s -L -o /dev/null -w '%{http_code}' https://clinicaesmeralda.com/$u)"
           done

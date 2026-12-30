@@ -2,25 +2,30 @@ name: Publicar vídeo no site
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/publicar.yml"]
+    paths: ["site/**"]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency: publicar
 jobs:
-  reparo:
+  publicar:
     runs-on: ubuntu-latest
     steps:
-      - name: Restaurar o .htaccess do WordPress
+      - uses: actions/checkout@v4
+      - name: Enviar por FTP e conferir
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASS: ${{ secrets.FTP_PASS }}
         run: |
           host="${FTP_HOST#ftp://}"; host="${host%/}"
-          ftp() { curl -sS --fail --ssl-reqd --connect-to "::$host:" --user "$FTP_USER:$FTP_PASS" "$@"; }
-          ftp -o bk "ftp://ftp.hstgr.io/.htaccess.bk"
-          grep -q "BEGIN WordPress" bk && grep -q "RewriteRule . /index.php" bk
-          ftp -T bk "ftp://ftp.hstgr.io/.htaccess"
-          for u in "" profissionais/ wp-json/ wp-sitemap.xml sitemap_index.xml; do
-            echo "RES /$u $(curl -s -L -o /dev/null -w '%{http_code}' https://clinicaesmeralda.com/$u)"
-          done
+          # o certificado da Hostinger é *.hstgr.io: conecta no host do secret e valida esse nome
+          ftp() { curl -sS --fail --ssl-reqd --retry 3 --connect-timeout 30 --connect-to "::$host:" --user "$FTP_USER:$FTP_PASS" "$@"; }
+          lista="$(ftp --list-only ftp://ftp.hstgr.io/)"
+          if grep -qxE "wp-config.php|wp-admin" <<<"$lista"; then
+            echo "::error::O usuário FTP aponta para a raiz do site. Restrinja-o à pasta public_html/tv."; exit 1
+          fi
+          ftp -T site/.htaccess "ftp://ftp.hstgr.io/.htaccess"
+          ftp -T site/painel.mp4 "ftp://ftp.hstgr.io/painel.tmp" -Q "-RNFR painel.tmp" -Q "-RNTO painel.mp4"
+          curl -sS --fail -o baixado.mp4 "https://clinicaesmeralda.com/tv/painel.mp4?v=$GITHUB_SHA"
+          cmp baixado.mp4 site/painel.mp4

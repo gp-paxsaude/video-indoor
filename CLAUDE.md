@@ -9,7 +9,7 @@ Endereço fixo no CNN: https://clinicaesmeralda.com/tv/painel.mp4
 4. Só depois de aprovado, enviar para `main`: o GitHub Actions publica no site.
 
 ## Regras
-- Vídeo mudo, 1920x1080, .mp4, marca turquesa/Montserrat.
+- 1920x1080, .mp4 (H.264 + AAC), marca turquesa/Montserrat. Aceita vídeos com áudio enviados pelo Élinton: padronizar tamanho e volume (ffmpeg loudnorm), com faixa silenciosa nas cenas sem som. Manter o arquivo final abaixo de 100 MB (limite do GitHub).
 - Saúde: sem promessa de resultado; profissional sempre com registro; dicas validadas pela responsável técnica.
 - Nenhum dado de paciente. Senhas apenas nos Secrets do GitHub.
 - O usuário FTP deve enxergar só `public_html/tv`. Nunca enviar arquivos para a raiz do site (o `.htaccess` de lá é do WordPress).

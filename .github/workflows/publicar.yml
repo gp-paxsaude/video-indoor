@@ -17,7 +17,8 @@ jobs:
           FTP_HOST: ${{ secrets.FTP_HOST }}
         run: |
           host="${FTP_HOST#ftp://}"; host="${host%/}"
-          echo | openssl s_client -starttls ftp -connect "$host:21" 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName
+          # sem usuário nem senha: só lê o certificado
+          curl -v -k --ssl-reqd --connect-timeout 30 --max-time 60 "ftp://$host/" -o /dev/null 2>&1 | grep -iE "subject|issuer|connect|SSL" || true
       - name: Enviar por FTP (conexão criptografada)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
